@@ -80,6 +80,13 @@ export interface SlotDef {
   default: string;
   /** widest product that fits there (m); wider ones are listed but disabled */
   maxWidth?: number;
+  /**
+   * The choice is made (bought or already owned): the products cannot be
+   * switched, a saved selection for the slot is ignored and its fabric
+   * keeps its first colour. Still counted in the budget (unless the product
+   * is `owned`).
+   */
+  locked?: boolean;
 }
 
 export interface FurnishingDef {
@@ -309,12 +316,23 @@ export function wallBedOpenRect(p: Placement): Rect | null {
   return placeRect([-w / 2, d / 2, w / 2, -d / 2 + spec.openDepth], p.x, p.z, p.rotationY);
 }
 
+/**
+ * Does this placement block the player? The sofa and the coffee table do
+ * not: the living room is the apartment's main route and crossing it must
+ * stay easy (the player steps through them). Pure.
+ */
+export function blocksPlayer(p: Placement): boolean {
+  return p.product.kind !== "sofa" && p.product.kind !== "coffeeTable";
+}
+
 /** Decor placed with the furniture (rugs, plant): not sold, no budget. */
 export interface DecorPlacement {
   /** models/<file>.glb */
   file: string;
   x: number;
   z: number;
+  /** elevation of its origin (on the floor by default) */
+  y?: number;
   rotationY: number;
   /** blocks the player (the plant), as a plan rectangle */
   rect?: Rect;
@@ -355,6 +373,28 @@ export function decorLayout(
       rotationY: 0,
       rect: [x - 0.17, z - 0.17, x + 0.17, z + 0.17],
     });
+  }
+  // The hi-fi set (the owner's, not sold): two bookshelf speakers beside
+  // the TV unit — in the space kept for them, clear of the curtain panels
+  // (they hang 6 cm off the wall at the window sides) — the turntable on
+  // top and the amplifier in the open niche.
+  const tv = placements.find((p) => p.product.kind === "tvUnit");
+  if (tv) {
+    const sw = 0.19; // speaker footprint, see decor-speaker
+    const sd = 0.28;
+    for (const side of [-1, 1]) {
+      const x = tv.x + side * (tv.product.w / 2 + 0.02 + sw / 2);
+      out.push({
+        file: "decor-speaker",
+        x,
+        z: 0.1 + sd / 2,
+        rotationY: 0,
+        rect: [x - sw / 2, 0.1, x + sw / 2, 0.1 + sd],
+      });
+    }
+    out.push({ file: "decor-turntable", x: tv.x, y: tv.product.h, z: 0.2, rotationY: 0 });
+    // on the floor of the Norway TV units' open niche (above the drawers)
+    out.push({ file: "decor-amplifier", x: tv.x, y: 0.345, z: 0.2, rotationY: 0 });
   }
   return out;
 }

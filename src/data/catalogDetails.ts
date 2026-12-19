@@ -803,6 +803,56 @@ export const DETAILS: Record<string, ProductDetails> = {
     ],
     notes: null,
   },
+  "tv-norway-120": {
+    seller: "Cocktail Scandinave",
+    brand: null,
+    weightKg: null,
+    maxLoadKg: null,
+    warrantyYears: null,
+    assembly: null,
+    martindale: null,
+    specs: [
+      {
+        label: "Structure",
+        value: "chêne et contreplaqué",
+      },
+      {
+        label: "Piètement",
+        value: "chêne massif sur structure pin",
+      },
+      {
+        label: "Poignées",
+        value: "métal",
+      },
+      {
+        label: "Finition",
+        value: "huilé (couleur miel)",
+      },
+      {
+        label: "Tiroirs",
+        value: "2 sur rails métal",
+      },
+      {
+        label: "Niche",
+        value: "1",
+      },
+      {
+        label: "Bois",
+        value: "Chêne",
+      },
+      {
+        label: "Référence",
+        value: "MXLODTV1",
+      },
+    ],
+    sources: [
+      {
+        label: "Cocktail Scandinave – Meuble TV NORWAY L 120 cm",
+        url: "https://cocktail-scandinave.fr/meuble-tv-norway/",
+      },
+    ],
+    notes: "Page sans poids ni origine ; écotaxe de 4,20 € incluse dans les 525 €.",
+  },
   "bed-lunja": {
     seller: "La Redoute",
     brand: "La Redoute Intérieurs",

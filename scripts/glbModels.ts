@@ -6,7 +6,7 @@ import { allFurniture } from "../src/apartment/plan";
 import { APARTMENT_DEF, type PropModel } from "../src/data/apartment";
 import { mannequin, PROP_BUILDERS } from "../src/models";
 import { CATALOG } from "../src/data/catalog";
-import { plant, rug } from "../src/models/furniture/decor";
+import { amplifier, plant, rug, speaker, turntable } from "../src/models/furniture/decor";
 import { woolCharcoal, woolCream, woolGrey } from "../src/models/furniture/materials";
 import { CHAIR_BUILDERS } from "../src/models/furniture/chairs";
 import { TABLE_BUILDERS } from "../src/models/furniture/tables";
@@ -92,6 +92,10 @@ export const MODELS: ModelEntry[] = [
     build: () => rug(2.3, 1.6, woolGrey, woolCream),
     textures: FURNITURE_TEXTURES,
   },
+  // the owner's hi-fi set (not sold: no budget), beside / on / in the TV unit
+  { file: "decor-speaker", build: speaker, textures: FURNITURE_TEXTURES },
+  { file: "decor-turntable", build: turntable, textures: FURNITURE_TEXTURES },
+  { file: "decor-amplifier", build: amplifier, textures: FURNITURE_TEXTURES },
   // catalog furniture, at the seller's dimensions
   ...CATALOG.map((p) => ({
     file: p.id,

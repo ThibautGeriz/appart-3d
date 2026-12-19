@@ -133,7 +133,7 @@ describe("catalog page rows", () => {
     expect(mid.length).toBeGreaterThan(0);
     for (const r of mid) expect(r.product.price).toBeGreaterThanOrEqual(500);
     for (const r of mid) expect(r.product.price).toBeLessThanOrEqual(1000);
-    expect(names(filterRows(rows, filters({ price: [3386, 3387] })))).toEqual(["sofa-roma-210"]);
+    expect(names(filterRows(rows, filters({ price: [3299, 3301] })))).toEqual(["sofa-roma-210"]);
   });
 
   it("counts each facet given the others, every value listed", () => {
@@ -157,7 +157,7 @@ describe("catalog page rows", () => {
     expect(priceAt(1, b)).toBe(b[1]);
     // the middle of the track is the geometric mean (~ 660 €), not 3 400 €
     expect(priceAt(0.5, b)).toBe(Math.round(Math.sqrt(b[0] * b[1])));
-    for (const price of [100, 795, 3386]) {
+    for (const price of [100, 795, 3300]) {
       expect(priceAt(positionOf(price, b), b)).toBeCloseTo(price, -1);
     }
   });

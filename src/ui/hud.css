@@ -213,6 +213,18 @@ body {
   margin-top: 10px;
 }
 
+/* a locked slot (bought): the note under its title */
+.fp-locked {
+  margin: -2px 0 6px;
+  font-size: 12px;
+  color: #ffc45c;
+}
+
+/* a locked slot: the chosen product stays highlighted, the rest greys out */
+.fp-option:disabled:not(.active) {
+  opacity: 0.45;
+}
+
 .fp-title {
   margin: 0 0 6px;
   font-size: 12px;

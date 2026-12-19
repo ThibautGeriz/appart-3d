@@ -306,3 +306,176 @@ export function plant(): THREE.Group {
   g.add(new THREE.Mesh(mergeGeometries(leaves), leafGreen));
   return g;
 }
+
+// ── The hi-fi set (the owner's, not sold): speakers, turntable, amplifier ──
+
+const speakerBox = new THREE.MeshStandardMaterial({
+  name: "speaker cabinet",
+  color: "#1c1a18",
+  roughness: 0.65,
+});
+const driverCone = new THREE.MeshStandardMaterial({
+  name: "driver cone",
+  color: "#0d0d0f",
+  roughness: 0.55,
+  metalness: 0.1,
+});
+const driverDust = new THREE.MeshStandardMaterial({
+  name: "driver dust cap",
+  color: "#3a3a3e",
+  roughness: 0.4,
+  metalness: 0.2,
+});
+const plinthMat = new THREE.MeshStandardMaterial({
+  name: "turntable plinth",
+  color: "#26201a",
+  roughness: 0.6,
+});
+const platterMat = new THREE.MeshStandardMaterial({
+  name: "turntable platter",
+  color: "#17171c",
+  roughness: 0.4,
+  metalness: 0.5,
+});
+const feltMat = new THREE.MeshStandardMaterial({
+  name: "turntable felt",
+  color: "#232026",
+  roughness: 0.95,
+});
+const hifiMetal = new THREE.MeshStandardMaterial({
+  name: "hi-fi metal",
+  color: "#b9bdc2",
+  roughness: 0.35,
+  metalness: 0.85,
+});
+const ampCase = new THREE.MeshStandardMaterial({
+  name: "amp case",
+  color: "#1d1d20",
+  roughness: 0.5,
+  metalness: 0.25,
+});
+const ampGlass = new THREE.MeshStandardMaterial({
+  name: "amp display",
+  color: "#0a0c10",
+  roughness: 0.2,
+  metalness: 0.4,
+});
+
+/** A driver: a shallow cone facing +z, its dust cap proud of it. */
+function driver(g: THREE.Group, r: number, x: number, y: number, z: number): void {
+  const cone = new THREE.CylinderGeometry(r, r * 0.82, 0.014, 28);
+  cone.rotateX(Math.PI / 2);
+  cone.translate(x, y, z);
+  g.add(new THREE.Mesh(cone, driverCone));
+  const cap = new THREE.CylinderGeometry(r * 0.3, r * 0.22, 0.02, 20);
+  cap.rotateX(Math.PI / 2);
+  cap.translate(x, y, z + 0.01);
+  g.add(new THREE.Mesh(cap, driverDust));
+}
+
+/**
+ * Bookshelf speaker (19 × 28 × 34 cm): a black cabinet, a woofer low and
+ * a tweeter high on its front. Origin: floor, centred, front facing +z.
+ */
+export function speaker(): THREE.Group {
+  const g = new THREE.Group();
+  const w = 0.19;
+  const d = 0.28;
+  const h = 0.34;
+  const cabinet = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, 0.008), speakerBox);
+  cabinet.position.set(0, h / 2, 0);
+  g.add(cabinet);
+  driver(g, 0.066, 0, 0.115, d / 2 - 0.004); // woofer
+  driver(g, 0.026, 0, 0.27, d / 2 - 0.004); // tweeter
+  return g;
+}
+
+/**
+ * Turntable (41.5 × 32 cm, 16.5 cm tall) on small feet: a black plinth, the
+ * platter with a felt mat off-centre to the left, a straight tonearm from
+ * its pivot at the back right across to the platter. Origin: floor,
+ * centred, the front facing +z.
+ */
+export function turntable(): THREE.Group {
+  const g = new THREE.Group();
+  const w = 0.415;
+  const d = 0.32;
+  const top = 0.135; // plinth top (feet 2 cm under it)
+  const plinth = new THREE.Mesh(new RoundedBoxGeometry(w, 0.115, d, 2, 0.006), plinthMat);
+  plinth.position.set(0, 0.02 + 0.115 / 2, 0);
+  g.add(plinth);
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) {
+      const foot = new THREE.CylinderGeometry(0.012, 0.014, 0.02, 16);
+      foot.translate(sx * (w / 2 - 0.05), 0.01, sz * (d / 2 - 0.05));
+      g.add(new THREE.Mesh(foot, hifiMetal));
+    }
+  // platter with its felt mat, off-centre to the left, the spindle in the middle
+  const platter = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.028, 44), platterMat);
+  platter.position.set(-0.07, top + 0.014, 0.015);
+  g.add(platter);
+  const mat = new THREE.Mesh(new THREE.CylinderGeometry(0.148, 0.148, 0.005, 44), feltMat);
+  mat.position.set(-0.07, top + 0.03, 0.015);
+  g.add(mat);
+  const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.022, 8), hifiMetal);
+  spindle.position.set(-0.07, top + 0.04, 0.015);
+  g.add(spindle);
+  // tonearm: pivot base at the back right, the tube reaching over the
+  // platter, a headshell at its end and a counterweight behind the pivot
+  const pivot = [0.135, -0.105];
+  const head = [-0.045, 0.055];
+  const arm = 0.165; // tube height over the plinth
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.022, 0.04, 24), hifiMetal);
+  base.position.set(pivot[0], top + 0.014, pivot[1]);
+  g.add(base);
+  const dx = head[0] - pivot[0];
+  const dz = head[1] - pivot[1];
+  const len = Math.hypot(dx, dz);
+  const tube = new THREE.CylinderGeometry(0.005, 0.005, len, 12);
+  tube.rotateZ(Math.PI / 2); // along x
+  tube.rotateY(Math.atan2(-dz, dx)); // towards the head
+  tube.translate((pivot[0] + head[0]) / 2, arm, (pivot[1] + head[1]) / 2);
+  g.add(new THREE.Mesh(tube, hifiMetal));
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.01, 0.016), plinthMat);
+  shell.position.set(head[0] + (dx / len) * 0.012, arm, head[1] + (dz / len) * 0.012);
+  shell.rotation.y = Math.atan2(-dz, dx);
+  g.add(shell);
+  const weightGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.032, 16);
+  weightGeo.rotateZ(Math.PI / 2);
+  weightGeo.rotateY(Math.atan2(-dz, dx));
+  weightGeo.translate(pivot[0] - (dx / len) * 0.045, arm, pivot[1] - (dz / len) * 0.045);
+  g.add(new THREE.Mesh(weightGeo, platterMat));
+  return g;
+}
+
+/**
+ * Stereo amplifier (42 × 32 cm, 11 cm): a black case, an aluminium volume
+ * knob and a source knob on its front, a display window between them.
+ * Origin: floor, centred, front facing +z.
+ */
+export function amplifier(): THREE.Group {
+  const g = new THREE.Group();
+  const w = 0.42;
+  const d = 0.32;
+  const h = 0.11;
+  const caseBox = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, 0.004), ampCase);
+  caseBox.position.set(0, h / 2 + 0.012, 0);
+  g.add(caseBox);
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) {
+      const foot = new THREE.CylinderGeometry(0.01, 0.012, 0.012, 12);
+      foot.translate(sx * (w / 2 - 0.05), 0.006, sz * (d / 2 - 0.05));
+      g.add(new THREE.Mesh(foot, ampCase));
+    }
+  const front = d / 2 + 0.012 / 2 + 0.005;
+  for (const x of [-0.15, 0.15]) {
+    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.023, 0.016, 28), hifiMetal);
+    knob.rotateX(Math.PI / 2);
+    knob.position.set(x, h / 2 + 0.012, front);
+    g.add(knob);
+  }
+  const display = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.024, 0.006), ampGlass);
+  display.position.set(0, h / 2 + 0.012, front);
+  g.add(display);
+  return g;
+}
