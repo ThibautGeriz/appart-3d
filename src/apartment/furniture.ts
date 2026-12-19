@@ -3,10 +3,12 @@ import { CATALOG } from "../data/catalog";
 import type { ApartmentDef } from "../data/apartment";
 import type { Collider } from "../player/movement";
 import {
+  blocksPlayer,
   decorLayout,
   defaultSelection,
   fits,
   furnishingLayout,
+  slot as slotOf,
   type FurnishingDef,
   type Placement,
   type Selection,
@@ -26,6 +28,8 @@ interface Piece {
   file: string;
   x: number;
   z: number;
+  /** elevation of the origin (decor on or in furniture) */
+  y?: number;
   rotationY: number;
   wallBed: boolean;
   /** a sofa whose backs slide: how far */
@@ -96,29 +100,47 @@ interface Saved {
   colors: FabricColors;
 }
 
+/**
+ * What to start from: the defaults, what the viewer saved, and the locks.
+ * A locked slot (choice made) keeps its default product whatever was saved,
+ * and its fabric's first colour — the colour it was bought in. Pure.
+ */
+export function restore(
+  def: FurnishingDef,
+  saved: Partial<Record<SlotId, string>> & { colors?: FabricColors; sofaColor?: string },
+): Saved {
+  const defaults = defaultSelection(def);
+  const valid = (s: SlotDef) => {
+    if (s.locked) return defaults[s.id];
+    const p = CATALOG.find((x) => x.id === saved[s.id]);
+    return p && fits(s, p) ? p.id : defaults[s.id];
+  };
+  const colors = defaultColors();
+  // before the chairs had colours, only the sofa's was saved
+  const stored = { "roma fabric": saved.sofaColor, ...saved.colors };
+  for (const [material, hex] of Object.entries(stored)) {
+    if (material in colors && typeof hex === "string" && HEX.test(hex)) colors[material] = hex;
+  }
+  for (const s of def.slots) {
+    if (!s.locked) continue;
+    const fabric = CATALOG.find((p) => p.id === defaults[s.id])?.fabric;
+    if (fabric) colors[fabric.material] = fabric.colors[0].hex; // the bought colour
+  }
+  return {
+    selection: Object.fromEntries(def.slots.map((s) => [s.id, valid(s)])) as Selection,
+    colors,
+  };
+}
+
 /** Saved choice (per viewer), falling back to the slot's default for anything unknown or too wide. */
 function load(def: FurnishingDef): Saved {
-  const defaults = defaultSelection(def);
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as Partial<
       Record<SlotId, string>
     > & { colors?: FabricColors; sofaColor?: string };
-    const valid = (s: SlotDef) => {
-      const p = CATALOG.find((x) => x.id === saved[s.id]);
-      return p && fits(s, p) ? p.id : defaults[s.id];
-    };
-    const colors = defaultColors();
-    // before the chairs had colours, only the sofa's was saved
-    const stored = { "roma fabric": saved.sofaColor, ...saved.colors };
-    for (const [material, hex] of Object.entries(stored)) {
-      if (material in colors && typeof hex === "string" && HEX.test(hex)) colors[material] = hex;
-    }
-    return {
-      selection: Object.fromEntries(def.slots.map((s) => [s.id, valid(s)])) as Selection,
-      colors,
-    };
+    return restore(def, saved);
   } catch {
-    return { selection: defaults, colors: defaultColors() };
+    return restore(def, {});
   }
 }
 
@@ -231,6 +253,9 @@ export function createFurniture(
     colors: saved.colors,
     placements: [],
     async select(slot, id) {
+      // a locked slot keeps its product (the toolbar disables the choices;
+      // this also covers a saved page with the panel still open)
+      if (slotOf(def.furnishing, slot).locked) return;
       furniture.selection = { ...furniture.selection, [slot]: id };
       persist();
       await place();
@@ -297,12 +322,12 @@ export function createFurniture(
       // rugs: no shadow of their own, but they receive them
       if (batch[0].file.includes("rug")) model.traverse((o) => (o.castShadow = false));
       if (batch.length > 1 && !batch[0].wallBed) {
-        const transforms = batch.map((p) => placementMatrix(p.x, 0, p.z, p.rotationY));
+        const transforms = batch.map((p) => placementMatrix(p.x, p.y ?? 0, p.z, p.rotationY));
         parent.add(instanced(model, transforms));
         return;
       }
       const p = batch[0];
-      model.position.set(p.x, 0, p.z);
+      model.position.set(p.x, p.y ?? 0, p.z);
       model.rotation.y = p.rotationY;
       if (p.wallBed) {
         model.userData[WALL_BED_TAG] = true;
@@ -342,10 +367,11 @@ export function createFurniture(
     backs = [];
     bedPlacement = placements.find((p) => p.product.wallBed) ?? null;
     furniture.placements = placements;
-    // swap our colliders in the shared list (kept by reference by the player)
+    // swap our colliders in the shared list (kept by reference by the player);
+    // the sofa and the coffee table do not block (blocksPlayer)
     for (const c of own) colliders.splice(colliders.indexOf(c), 1);
     own = [
-      ...placements.flatMap((p) => (p.rects ?? [p.rect]).map(rectCollider)),
+      ...placements.filter(blocksPlayer).flatMap((p) => (p.rects ?? [p.rect]).map(rectCollider)),
       ...decor.flatMap((d) => (d.rect ? [rectCollider(d.rect)] : [])),
     ];
     colliders.push(...own);

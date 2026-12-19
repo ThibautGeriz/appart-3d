@@ -705,8 +705,10 @@ export const APARTMENT_DEF: ApartmentDef = {
         coffeeTable: { anchor: [6.17, 2.025], align: [0, 1], along: "+x" },
         // by the window, left of the TV unit
         plant: [5.45, 0.3],
-        // TV unit against the north wall, right of the window (plan: hi-fi at x 5.85 → 7.05)
-        tvUnit: { anchor: [6.45, 0], align: [0, -1], along: "+x" },
+        // TV unit centred on the north-wall pier right of the window
+        // (x 5.66 → 7.45, centre 6.555), so the speakers get the same space
+        // on each side; the slot's maxWidth keeps 20 cm for each of them
+        tvUnit: { anchor: [6.555, 0], align: [0, -1], along: "+x" },
       },
       // Bolzano 214 × 91: fixed backs, 2 cm from the wall
       // (x 5.12 → 7.26, z 2.765 → 3.675)
@@ -714,7 +716,7 @@ export const APARTMENT_DEF: ApartmentDef = {
         sofa: { center: [6.19, 3.22], facing: "-z" },
         coffeeTable: { anchor: [6.19, 2.335], align: [0, 1], along: "+x" },
         plant: [5.45, 0.3],
-        tvUnit: { anchor: [6.45, 0], align: [0, -1], along: "+x" },
+        tvUnit: { anchor: [6.555, 0], align: [0, -1], along: "+x" },
       },
       // Albatros 222 × 112: back 20 cm from the wall, for its sliding backs
       // (x 5.12 → 7.34, z 2.375 → 3.495)
@@ -722,7 +724,7 @@ export const APARTMENT_DEF: ApartmentDef = {
         sofa: { center: [6.23, 2.935], facing: "-z" },
         coffeeTable: { anchor: [6.23, 1.945], align: [0, 1], along: "+x" },
         plant: [5.45, 0.3],
-        tvUnit: { anchor: [6.45, 0], align: [0, -1], along: "+x" },
+        tvUnit: { anchor: [6.555, 0], align: [0, -1], along: "+x" },
       },
     },
     // sideboard on the séjour's south wall, its right end at the living-room
@@ -741,8 +743,10 @@ export const APARTMENT_DEF: ApartmentDef = {
     // Chambre 2 (inner faces x 8.135 → 11.41, z 3.80 → 7.30), from the bedroom
     // drawing: the wall bed on the west wall, 1.00 m from the window wall,
     // centred on its 1.55 m zone, opening east; on the east wall, the desk
-    // (120 × 60) 15 cm from the window wall and the bookcase (150 × 30 zone)
-    // ending 11 cm from the door wall, both facing the room
+    // (120 × 60) 15 cm from the window wall and the bookcase ending 11 cm
+    // from the door wall, both facing the room. The bookcase zone grows
+    // toward the desk (up to 1.6 m): the Seatle 1.595 ends 44.5 cm from the
+    // desk's end (z 5.595 → 7.19 against the desk's z 5.15), enough to pass
     study: {
       wallBed: { anchor: [8.135, 5.575], align: [-1, 0], along: "-z" },
       desk: { anchor: [11.41, 3.95], align: [1, -1], along: "+z" },
@@ -759,6 +763,8 @@ export const APARTMENT_DEF: ApartmentDef = {
         room: "Séjour / Cuisine",
         title: "Canapé (et son aménagement)",
         default: "sofa-roma-210",
+        // bought (bleu pétrole, 3 300 €): not switchable anymore, still paid for
+        locked: true,
       },
       {
         id: "coffeeTable",
@@ -772,7 +778,9 @@ export const APARTMENT_DEF: ApartmentDef = {
         kind: "tvUnit",
         room: "Séjour / Cuisine",
         title: "Meuble TV",
-        default: "tv-norway",
+        default: "tv-norway-120",
+        // the TV pier is 1.79 m (x 5.66 → 7.45) and the speakers take 20 cm each side
+        maxWidth: 1.39,
       },
       {
         id: "table",
@@ -786,7 +794,7 @@ export const APARTMENT_DEF: ApartmentDef = {
         kind: "chair",
         room: "Séjour / Cuisine",
         title: "Chaises",
-        default: "chair-norway",
+        default: "chair-olivia",
       },
       {
         id: "sideboard",
@@ -796,7 +804,15 @@ export const APARTMENT_DEF: ApartmentDef = {
         default: "sideboard-norway",
         maxWidth: 1.6,
       },
-      { id: "bed", kind: "bed", room: "Chambre", title: "Lit (160 × 200)", default: "bed-lunja" },
+      {
+        id: "bed",
+        kind: "bed",
+        room: "Chambre",
+        title: "Lit (160 × 200)",
+        default: "bed-petra",
+        // choice made (Petra, 525 €): still counted in the budget
+        locked: true,
+      },
       {
         id: "nightstand",
         kind: "nightstand",
@@ -811,6 +827,8 @@ export const APARTMENT_DEF: ApartmentDef = {
         title: "Étagère près de la fenêtre",
         default: "shelf-borneo",
         maxWidth: 1.0,
+        // choice made (Borneo, 489 €): still counted in the budget
+        locked: true,
       },
       {
         id: "shelfEntry",
@@ -825,7 +843,7 @@ export const APARTMENT_DEF: ApartmentDef = {
         kind: "wallBed",
         room: "Bureau",
         title: "Lit escamotable 140 × 200 · cliquer le lit pour l'ouvrir",
-        default: "bed-beganio",
+        default: "bed-consus",
       },
       {
         id: "desk",
@@ -840,14 +858,18 @@ export const APARTMENT_DEF: ApartmentDef = {
         room: "Bureau",
         title: "Fauteuil de bureau",
         default: "office-aeron",
+        // already owned: the model in place stays, nothing to pay
+        locked: true,
       },
       {
         id: "bookcase",
         kind: "shelf",
         room: "Bureau",
         title: "Bibliothèque",
-        default: "bookcase-vu-white",
-        maxWidth: 1.5,
+        default: "shelf-seatle",
+        // the zone grows toward the desk (the gap to it shrinks), so the
+        // Seatle 1.595 fits; see study.bookcase for the numbers
+        maxWidth: 1.6,
       },
     ],
   },

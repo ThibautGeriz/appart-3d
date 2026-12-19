@@ -47,11 +47,17 @@ export interface FabricSpec {
   custom?: boolean;
 }
 
-/** Roma: the shop has 200+ fabrics; a selection, and any can be picked. */
+/**
+ * Roma: the shop has 200+ fabrics. First the one that was bought (it is the
+ * default: the sofa is a locked choice), then a selection of the seller's;
+ * any can be picked too. Bleu pétrole: the classic deep blue-green (#005f6b,
+ * the bought colour, measured against decor references).
+ */
 const ROMA_FABRIC: FabricSpec = {
   material: "roma fabric",
   custom: true,
   colors: [
+    { name: "Bleu pétrole", hex: "#005f6b" },
     { name: "Moutarde", hex: "#c9971c" },
     { name: "Terracotta", hex: "#b4553a" },
     { name: "Vert sauge", hex: "#8a9a7b" },
@@ -351,6 +357,20 @@ export const CATALOG: Product[] = [
     materials: "Pin recyclé, 2 portes, 2 niches, 1 tiroir",
     price: 359,
   },
+  // Norway petit: the TV pier on the north wall is 1.79 m (x 5.66 → 7.45,
+  // window B to the corner) and the two speakers take 20 cm each side, so
+  // the unit may be 1.39 m at most — the 150 cm units do not fit anymore.
+  {
+    id: "tv-norway-120",
+    kind: "tvUnit",
+    name: "Norway 120",
+    url: `${SHOP}/meuble-tv-norway/`,
+    w: 1.2,
+    d: 0.5,
+    h: 0.6,
+    materials: "Chêne huilé, 2 tiroirs, 1 niche, poignées métal",
+    price: 525, // écotaxe 4,20 € incluse
+  },
   // ── Beds (160 × 200; overall size of the frame) ─────────────────────────
   {
     id: "bed-lunja",
@@ -468,10 +488,12 @@ export const CATALOG: Product[] = [
     materials:
       "Tissu maillage 3D, dossiers avance-recule, accoudoirs relevables, pieds fer titanio",
     // product page: "Fabrication Italienne"; "Garnissage assise et accoudoirs
-    // en mousse polyuréthane densité 30 kg/m3"
+    // en mousse polyuréthane densité 30 kg/m3". Bought in bleu pétrole at
+    // 3 300 € (the page read 3 386,46 €): the price actually paid stays in
+    // the budget and the choice is locked.
     madeIn: "Italie",
     seatFoamDensity: 30,
-    price: 3386.46,
+    price: 3300,
   },
   {
     // BoConcept BOLZANO 3 places (4463001), designed by Morten Georgsen,
@@ -621,7 +643,8 @@ export const CATALOG: Product[] = [
     seatHeight: 0.45,
     materials:
       "Assise et dossier maille 8Z Pellicle, cadre et piétement graphite, accoudoirs réglables, roulettes",
-    price: 1599, // official French store, 25 % off 2 132 € (27/11/2026)
+    owned: true, // already owned: the model stays (it is the one in place), 0 €
+    price: 0, // already bought (official store: 1 599 €, 25 % off 2 132 €)
   },
   // ── Desk (already owned, kept as is) ────────────────────────────────────
   {

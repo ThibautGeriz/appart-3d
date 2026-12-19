@@ -223,10 +223,10 @@ export function biwa(p: Product, center: "drawers" | "niches" = "drawers"): THRE
  * NORWAY: solid honey oiled oak, square corner posts as legs, a rail under
  * the top and one at the base, square pegs at the joints, iron bail pulls.
  * Sideboard: three drawers over three framed doors with latch handles,
- * L 150 × P 50 × H 88 cm. TV unit: an open niche over three drawers,
- * L 150 × P 50 × H 60 cm.
+ * L 150 × P 50 × H 88 cm. TV unit: an open niche over three drawers
+ * (L 150, the grand) or two wider ones (L 120, the petit).
  */
-export function norwaySideboard(p: Product, tv = false): THREE.Group {
+export function norwaySideboard(p: Product, tv = false, drawers = 3): THREE.Group {
   const g = new THREE.Group();
   const { w, d, h } = p;
   const post = 0.065;
@@ -278,9 +278,10 @@ export function norwaySideboard(p: Product, tv = false): THREE.Group {
   g.add(board(inner, y1 - y0, 0.012, back, 0, (y0 + y1) / 2, -d / 2 + 0.03, 0.001, "x"));
   g.add(board(inner, 0.02, d - 0.05, norwayOak, 0, y0 + 0.01, 0, 0.001, "x"));
   const col = inner / 3;
+  const drawerCol = inner / (tv ? drawers : 3);
   const face = front + 0.011; // front face of drawers and doors
   const drawer = (x: number, y: number): void => {
-    g.add(board(col - 0.008, drawerH - 0.008, 0.022, norwayOak, x, y, front, 0.002, "x"));
+    g.add(board(drawerCol - 0.008, drawerH - 0.008, 0.022, norwayOak, x, y, front, 0.002, "x"));
     // bail pull: back plate + a U handle hanging in front of it
     g.add(board(0.075, 0.04, 0.004, agedIron, x, y + 0.006, face + 0.002, 0.001));
     g.add(board(0.06, 0.008, 0.007, agedIron, x, y - 0.008, face + 0.0075, 0.002));
@@ -288,9 +289,9 @@ export function norwaySideboard(p: Product, tv = false): THREE.Group {
       g.add(board(0.007, 0.022, 0.007, agedIron, x + s * 0.0265, y, face + 0.0075, 0.002));
   };
   if (tv) {
-    // TV unit: three drawers at the bottom, an open niche above them
+    // TV unit: the drawers at the bottom, an open niche above them
     const dy = y0 + baseRail + drawerH / 2;
-    for (let i = 0; i < 3; i++) drawer(-inner / 2 + col * (i + 0.5), dy);
+    for (let i = 0; i < drawers; i++) drawer(-inner / 2 + drawerCol * (i + 0.5), dy);
     const mid = 0.04; // rail over the drawers, front of the niche floor
     const midY = y0 + baseRail + drawerH + mid / 2;
     g.add(board(inner, mid, 0.025, norwayOak, 0, midY, front - 0.005, 0.002, "x"));
@@ -371,4 +372,5 @@ export const SIDEBOARD_BUILDERS: Record<string, (p: Product) => THREE.Group> = {
   "sideboard-norway": (p) => norwaySideboard(p),
   "tv-biwa": (p) => biwa(p, "niches"),
   "tv-norway": (p) => norwaySideboard(p, true),
+  "tv-norway-120": (p) => norwaySideboard(p, true, 2),
 };

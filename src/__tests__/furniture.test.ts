@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { APARTMENT_DEF } from "../data/apartment";
-import { CATALOG, product } from "../data/catalog";
+import { CATALOG, product, productsOf } from "../data/catalog";
 import {
   bedroomLayout,
+  blocksPlayer,
   budget,
+  decorLayout,
   defaultSelection,
   fits,
   diningLayout,
@@ -12,6 +14,7 @@ import {
   furnishingLayout,
   roomAt,
   seatsPerSide,
+  slot,
 } from "../apartment/furnishing";
 import { CHAIR_BUILDERS } from "../models/furniture/chairs";
 import { segmentDistance, TABLE_BUILDERS } from "../models/furniture/tables";
@@ -21,7 +24,7 @@ import { BEDROOM_BUILDERS } from "../models/furniture/bedroom";
 import { STUDY_BUILDERS } from "../models/furniture/study";
 import { liveEdge } from "../models/furniture/parts";
 import { DECOR } from "../models/furniture/decor";
-import { defaultColors } from "../apartment/furniture";
+import { defaultColors, restore } from "../apartment/furniture";
 
 const BUILDERS = {
   ...CHAIR_BUILDERS,
@@ -149,12 +152,15 @@ describe("budget", () => {
     });
     const rooms = budget(APARTMENT_DEF, placements);
     expect(rooms.map((r) => r.room)).toEqual(["Séjour / Cuisine", "Chambre", "Bureau"]);
-    // bureau: the bed and the bookcase (the desk is already owned) + the office chair
-    expect(rooms[2].total).toBeCloseTo(1578.9 + 590 + 1599, 2);
+    // bureau: the bed and the bookcase — the desk and the office chair are
+    // already owned (0 €, the chair keeps its model)
+    expect(rooms[2].total).toBeCloseTo(1578.9 + 590, 2);
     const lines = Object.fromEntries(rooms[0].lines.map((l) => [l.product.id, l]));
     expect(lines["chair-bistrot"].quantity).toBe(6);
     expect(lines["chair-bistrot"].total).toBe(6 * 99);
-    expect(rooms[0].total).toBeCloseTo(795 + 6 * 99 + 329 + 3386.46 + 489 + 359, 2);
+    // the Roma was bought at 3 300 € (not the page's 3 386,46 €): the price
+    // paid is what the budget counts
+    expect(rooms[0].total).toBeCloseTo(795 + 6 * 99 + 329 + 3300 + 489 + 359, 2);
     const bedroom = Object.fromEntries(rooms[1].lines.map((l) => [l.product.id, l]));
     expect(bedroom["nightstand-oregon"].quantity).toBe(2);
     expect(rooms[1].total).toBeCloseTo(525 + 2 * 179 + 489 + 590, 2);
@@ -229,10 +235,122 @@ describe("chambre 1", () => {
   });
 });
 
+describe("locked choices (bought or already owned)", () => {
+  const def = APARTMENT_DEF.furnishing;
+  const locked = def.slots.filter((s) => s.locked).map((s) => s.id);
+
+  it("locks the sofa, the bed, the window shelf and the office chair", () => {
+    expect(locked).toEqual(["sofa", "bed", "shelfWindow", "officeChair"]);
+    for (const id of locked) expect(product(slot(def, id).default).price).toBeGreaterThanOrEqual(0);
+  });
+
+  it("keeps a locked slot on its default, whatever the viewer saved", () => {
+    const saved = restore(def, {
+      sofa: "sofa-bolzano-214",
+      bed: "bed-lunja",
+      shelfWindow: "shelf-fina", // too wide anyway
+      officeChair: "office-aeron",
+      chair: "chair-norway",
+      colors: { "roma fabric": "#c9971c", "olivia fabric": "#5b5d62" },
+    });
+    expect(saved.selection.sofa).toBe("sofa-roma-210");
+    expect(saved.selection.bed).toBe("bed-petra");
+    expect(saved.selection.shelfWindow).toBe("shelf-borneo");
+    // unlocked slots keep what was saved, the chair follows its new default
+    expect(saved.selection.officeChair).toBe("office-aeron");
+    expect(saved.selection.chair).toBe("chair-norway");
+    // the sofa's fabric keeps the colour it was bought in, not a saved one
+    expect(saved.colors["roma fabric"]).toBe("#005f6b");
+  });
+
+  it("counts the locked choices in the budget, but not the owned chair", () => {
+    const placements = furnishingLayout(def, restore(def, {}).selection);
+    const rooms = budget(APARTMENT_DEF, placements);
+    const all = Object.fromEntries(rooms.flatMap((r) => r.lines.map((l) => [l.product.id, l])));
+    expect(all["sofa-roma-210"].total).toBe(3300); // bought at 3 300 €, kept in the budget
+    expect(all["bed-petra"].total).toBe(525);
+    expect(all["shelf-borneo"].quantity).toBe(2); // window + entry shelves
+    expect(all["office-aeron"].total).toBe(0); // owned: kept in place, nothing to pay
+    const owned = rooms.flatMap((r) => r.lines).filter((l) => l.product.owned);
+    expect(owned.map((l) => l.total)).toEqual([0, 0]); // the desk and the chair
+  });
+});
+
+describe("TV pier (speakers on each side)", () => {
+  const def = APARTMENT_DEF.furnishing;
+  const tvSlot = slot(def, "tvUnit");
+
+  it("only units at most 1.39 m fit the pier (1.79 m less 20 cm per speaker)", () => {
+    expect(fits(tvSlot, product("tv-norway-120"))).toBe(true);
+    expect(fits(tvSlot, product("tv-norway"))).toBe(false); // the 150s are too long now
+    expect(fits(tvSlot, product("tv-biwa"))).toBe(false);
+  });
+
+  it("centres the unit on the pier, 20 cm free on each side at least", () => {
+    const WINDOW = 5.66; // east edge of window B
+    const CORNER = 7.45; // inner face of the east wall
+    for (const p of productsOf("tvUnit").filter((x) => fits(tvSlot, x))) {
+      const placed = furnishingLayout(def, {
+        ...defaultSelection(def),
+        tvUnit: p.id,
+      }).find((x) => x.product.kind === "tvUnit")!;
+      expect(placed.rect[0] - WINDOW, p.id).toBeGreaterThanOrEqual(0.2 - 1e-6);
+      expect(CORNER - placed.rect[2], p.id).toBeGreaterThanOrEqual(0.2 - 1e-6);
+      expect((placed.rect[0] + placed.rect[2]) / 2).toBeCloseTo(6.555, 3); // pier centre
+    }
+  });
+
+  it("sets the hi-fi around the unit: speakers beside, vinyl on top, amp inside", () => {
+    const selection = defaultSelection(def);
+    const placements = furnishingLayout(def, selection);
+    const tv = placements.find((p) => p.product.kind === "tvUnit")!;
+    const decor = decorLayout(def, selection, placements);
+    const speakers = decor.filter((d) => d.file === "decor-speaker");
+    expect(speakers).toHaveLength(2);
+    const [left, right] = speakers;
+    // one each side of the unit, in the space kept for them, off the curtains
+    // (their panels hang 6 cm off the wall past the window sides)
+    expect(left.rect![2]).toBeLessThan(tv.rect[0]);
+    expect(right.rect![0]).toBeGreaterThan(tv.rect[2]);
+    for (const s of speakers) {
+      expect(s.rect![0]).toBeGreaterThan(5.66 - 1e-9); // clear of window B
+      expect(s.rect![2]).toBeLessThan(7.45 + 1e-9); // and of the corner
+      expect(s.rect![1]).toBeCloseTo(0.1, 5); // in front of the curtain line
+    }
+    const vinyl = decor.find((d) => d.file === "decor-turntable")!;
+    expect(vinyl.y).toBeCloseTo(tv.product.h, 5); // on top of the unit
+    expect(vinyl.x).toBeCloseTo(tv.x, 5);
+    const amp = decor.find((d) => d.file === "decor-amplifier")!;
+    expect(amp.y).toBeCloseTo(0.345, 5); // on the niche floor (the Norway units)
+    expect(amp.x).toBeCloseTo(tv.x, 5);
+    // the wall bed defaults to the Lenart Consus
+    expect(selection.wallBed).toBe("bed-consus");
+  });
+});
+
+describe("walking through the living room", () => {
+  it("the sofa and the coffee table do not block the player", () => {
+    const placements = furnishingLayout(
+      APARTMENT_DEF.furnishing,
+      defaultSelection(APARTMENT_DEF.furnishing),
+    );
+    const kinds = Object.fromEntries(placements.map((p) => [p.product.kind, p]));
+    expect(blocksPlayer(kinds["sofa"])).toBe(false);
+    expect(blocksPlayer(kinds["coffeeTable"])).toBe(false);
+    // everything else still does
+    expect(blocksPlayer(kinds["table"])).toBe(true);
+    expect(blocksPlayer(kinds["chair"])).toBe(true);
+    expect(blocksPlayer(kinds["tvUnit"])).toBe(true);
+    expect(blocksPlayer(kinds["bed"])).toBe(true);
+    expect(blocksPlayer(kinds["shelf"])).toBe(true);
+    expect(blocksPlayer(kinds["officeChair"])).toBe(true);
+  });
+});
+
 describe("fabric colours", () => {
   it("each fabric starts on its first colour, the sofa and the chairs apart", () => {
     const colors = defaultColors();
-    expect(colors["roma fabric"]).toBe("#c9971c"); // mustard, as in the showroom
+    expect(colors["roma fabric"]).toBe("#005f6b"); // bleu pétrole: the colour it was bought in
     expect(colors["olivia fabric"]).toBe(product("chair-olivia").fabric!.colors[0].hex);
   });
 

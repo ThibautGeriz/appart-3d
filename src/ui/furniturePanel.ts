@@ -101,9 +101,13 @@ export function createFurniturePanel(
   for (const s of slots) {
     const section = el("section", "fp-section");
     section.appendChild(el("h3", "fp-title", s.title));
+    if (s.locked) {
+      // choice made (bought or already owned): nothing can be switched
+      section.appendChild(el("div", "fp-locked", "🔒 Choix arrêté — ce meuble est déjà acquis"));
+    }
     const list = el("div", "fp-options");
     for (const p of productsOf(s.kind)) {
-      const ok = fits(s, p);
+      const ok = fits(s, p) && !s.locked;
       const option = el("button", "fp-option");
       option.type = "button";
       option.disabled = !ok;
@@ -112,7 +116,9 @@ export function createFurniturePanel(
         el(
           "span",
           "fp-size",
-          ok ? sizeLabel(p) : `${sizeLabel(p)} · trop large (max ${cm(s.maxWidth!)} cm)`,
+          !ok && !s.locked && !fits(s, p)
+            ? `${sizeLabel(p)} · trop large (max ${cm(s.maxWidth!)} cm)`
+            : sizeLabel(p),
         ),
         el("span", "fp-price", priceLabel(p)),
       );
@@ -150,6 +156,12 @@ export function createFurniturePanel(
       button.classList.toggle("active", furniture.selection[s.id] === p.id);
     }
     for (const row of colorRows) {
+      // a locked slot keeps the colour it was bought in: no picker
+      if (row.slot.locked) {
+        row.material = undefined;
+        row.holder.replaceChildren();
+        continue;
+      }
       const fabric = CATALOG.find((p) => p.id === furniture.selection[row.slot.id])?.fabric;
       if (fabric?.material === row.material) continue;
       row.material = fabric?.material;

@@ -67,11 +67,17 @@ describe("chambre 2 layout (bedroom drawing)", () => {
       const b = coffeeTableLayout(study.bookcase, p);
       expect(b.rect[2]).toBeCloseTo(EAST); // back against the wall
       expect(b.rect[3]).toBeCloseTo(7.3 - 0.11);
-      expect(b.rect[1], p.id).toBeGreaterThanOrEqual(7.19 - 1.5 - 1e-6); // within its 150 cm zone
+      // within its 160 cm zone, grown toward the desk
+      expect(b.rect[1], p.id).toBeGreaterThanOrEqual(7.19 - 1.6 - 1e-6);
       expect(b.rect[1] - desk.rect[3], p.id).toBeGreaterThan(0.3); // clear of the desk
     }
-    // too wide for the 150 cm zone: listed but not selectable
-    expect(fits(bookcaseSlot, product("shelf-seatle"))).toBe(false);
+    // the zone grew by 10 cm toward the desk, so the Seatle 1.595 now fits
+    // (it ends 44.5 cm from the desk, which itself ends at z 5.15)
+    expect(fits(bookcaseSlot, product("shelf-seatle"))).toBe(true);
+    expect(coffeeTableLayout(study.bookcase, product("shelf-seatle")).rect[1]).toBeCloseTo(
+      5.595,
+      3,
+    );
   });
 
   it("keeps the desk reachable from the door with the bed open", () => {
